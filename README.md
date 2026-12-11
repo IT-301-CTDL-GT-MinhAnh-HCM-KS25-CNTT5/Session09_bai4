@@ -1,176 +1,90 @@
-# Lỗi xem lịch sử nghe nhạc trên Zing MP3
+# Hệ thống lịch sử xem của Galaxy Play
 
-### 1. Bối cảnh nghiệp vụ
+### 1. Bối cảnh & Vấn đề
 
-![Người nghe mở mục Nghe gần đây nhưng chỉ thấy một bài, dù vừa nghe bốn bài.](minh_hoa.png)
+![Người dùng Galaxy Play mở lịch sử xem trên TV](minh_hoa.png)
 
-*Mục "Nghe gần đây" chỉ hiện một bài, dù người nghe vừa nghe bốn bài.*
+*Người dùng Galaxy Play mở lịch sử xem trên TV*
 
-Bạn là kỹ sư phần mềm trong nhóm xây dựng mục "Nghe gần đây" của ứng dụng nghe nhạc Zing MP3.
+Ứng dụng **Galaxy Play** giữ **lịch sử xem** tối đa **6 mục**. Màn hình TV hiện mục **mới nhất trước**, trang tài khoản trên web hiện **cũ nhất trước**. Người dùng có thể xóa mục vừa xem, và khi đăng nhập thiết bị mới thì được nhập thêm các mục cũ từ thiết bị trước vào đầu lịch sử (nếu chưa đủ 6 mục).
 
-Mỗi lần người nghe nghe xong một bài, mã bài được ghi vào **lịch sử nghe**. Mục "Nghe gần đây" hiện các bài **từ mới về cũ**, còn trang thống kê hiện **từ cũ đến mới**. Vì phải đi được cả hai chiều, nhóm lưu lịch sử bằng **danh sách liên kết đôi**: mỗi node có `prev` (bài nghe ngay trước) và `next` (bài nghe ngay sau); `head` là bài nghe cũ nhất, `tail` là bài nghe mới nhất.
+Bản cũ lưu lịch sử bằng danh sách liên kết đơn: hiện "mới nhất trước" phải đảo cả danh sách, xóa mục vừa xem phải đi từ đầu. Đội kỹ thuật chuyển sang **danh sách liên kết đôi** (`prev`, `next`) có biến đếm `size`: thêm, xóa ở hai đầu không phải duyệt.
 
-Ví dụ lịch sử có ba bài:
+Bạn xây dựng module **"Galaxy Play Watch History CLI"**.
 
-```plaintext
-head                              tail
- |                                 |
-ZM001  <->  ZM002  <->  ZM003          size = 3
-```
+### 2. Yêu cầu nghiệp vụ
 
-Hai thao tác làm thay đổi lịch sử:
+Lịch sử mẫu: `make_history()` có 4 mục. Lớp `DNode` và hàm `to_text` có sẵn; `head` là mục cũ nhất.
 
-- Nghe xong một bài: ghi bài đó vào **cuối** lịch sử (`add_last`).
-- Lịch sử chỉ giữ một số bài gần nhất: khi vượt quá thì bỏ bài **cũ nhất** ở đầu (`remove_first`), trả về mã bài đã bỏ. Lịch sử trống mà vẫn gọi bỏ thì báo `IndexError("lịch sử nghe đang trống")`.
+**Chức năng 1 — Xem lịch sử** (menu phụ): mới nhất trước (`to_text_backward`) hoặc cũ nhất trước (`to_text`), rồi `<n> mục`.
 
-Kịch bản kiểm tra của nhóm: ghi lần lượt `"ZM001"`, `"ZM002"`, `"ZM003"`, `"ZM004"`; in lịch sử theo hai chiều; bỏ bài cũ nhất; in lại từ mới về cũ; in node đứng trước bài cũ nhất (phải là `None`); cuối cùng, với một lịch sử chỉ có một bài, bỏ bài đó rồi in bài mới nhất.
+**Chức năng 2 — Xem một phim**: ghi vào cuối; vượt 6 mục thì bỏ mục cũ nhất. **Chức năng 3 — Xóa mục vừa xem.** **Chức năng 4 — Nhập mục cũ** vào đầu. **Chức năng 5 — Thoát.**
 
-Kết quả đúng cần hiển thị:
+`add_first`, `add_last`, `remove_first`, `remove_last` không duyệt danh sách và cập nhật `size`; không dùng list Python để lưu.
+
+Màn hình mẫu (đoạn đầu; phím gõ vào hiện sau dấu hai chấm, `[menu chính]` là menu được in lại):
 
 ```plaintext
-Từ cũ đến mới: ZM001 -> ZM002 -> ZM003 -> ZM004 -> None
-Từ mới về cũ: ZM004 -> ZM003 -> ZM002 -> ZM001 -> None
-Bỏ bài cũ nhất: ZM001
-Từ mới về cũ: ZM004 -> ZM003 -> ZM002 -> None
-Bài đứng trước bài cũ nhất: None
-Bài mới nhất sau khi xóa hết: None
+===== GALAXY PLAY - LỊCH SỬ XEM =====
+1. Xem lịch sử
+2. Xem một phim
+3. Xóa mục vừa xem
+4. Nhập mục cũ từ thiết bị khác
+5. Thoát
+Chọn chức năng (1-5): 1
+1. Mới nhất trước  2. Cũ nhất trước
+Chọn thứ tự: 1
+Hoạt hình Thỏ con -> Trận cầu đỉnh cao -> Bếp nhà mình tập 3 -> Hành trình biển xanh -> None
+4 mục
+
+[menu chính]
+Chọn chức năng (1-5): 1
+1. Mới nhất trước  2. Cũ nhất trước
+Chọn thứ tự: 2
+Hành trình biển xanh -> Bếp nhà mình tập 3 -> Trận cầu đỉnh cao -> Hoạt hình Thỏ con -> None
+4 mục
+
+[menu chính]
+Chọn chức năng (1-5): 2
+Tên phim: Ký sự Tây Bắc
+Đã ghi Ký sự Tây Bắc vào lịch sử.
+
+[menu chính]
+Chọn chức năng (1-5): 2
+Tên phim: Bếp nhà mình tập 4
+Đã ghi Bếp nhà mình tập 4 vào lịch sử.
+
+[... các lượt sau: thêm dữ liệu sai, nhập menu sai, thoát ...]
 ```
 
-### 2. Vấn đề hiện tại
+### 3. Edge Cases (Bẫy dữ liệu)
 
-Người nghe phản ánh: mục "Nghe gần đây" **chỉ hiện đúng một bài**, dù trang thống kê (từ cũ đến mới) vẫn hiện đủ. Nhóm kiểm thử báo thêm: sau khi lịch sử bị xóa hết, ứng dụng vẫn hiện một bài "ma" ở mục này.
+**Bẫy 1 — Hai chiều phải khớp.** Sau mỗi thao tác, đi xuôi và đi ngược ra cùng các mục; `head.prev` và `tail.next` là `None`.
 
-Lập trình viên trước đã viết `add_last` và `remove_first` giống hệt bản của danh sách liên kết đơn, nên bỏ sót phần riêng của danh sách liên kết đôi:
+**Bẫy 2 — Node duy nhất.** Xóa node duy nhất ở bất kỳ đầu nào đưa cả `head`, `tail` về `None`, `size` về 0.
 
-- Mỗi lần nối một node mới phải đặt **cả hai chiều**: `next` của node cũ và `prev` của node mới. Thiếu `prev` thì duyệt xuôi vẫn đúng, nhưng duyệt ngược dừng ngay ở node đầu tiên gặp.
-- Khi bỏ node đầu, node kế tiếp trở thành `head`, và `prev` của `head` phải là `None`. Nếu không, `head` vẫn giữ liên kết tới một node đã bị gỡ.
-- Khi bỏ **node duy nhất**, cả `head` và `tail` đều phải thành `None`.
+**Bẫy 3 — Giới hạn 6 mục.** Xem phim thứ bảy bỏ mục cũ nhất; nhập mục cũ khi đủ 6 bị từ chối.
 
-Lưu ý: lỗi thứ hai đang bị lỗi thứ nhất che mất. Sau khi sửa `add_last`, hãy chạy lại để thấy lỗi của `remove_first` lộ ra.
+**Bẫy 4 — Rỗng.** `remove_first`, `remove_last` báo `IndexError("danh sách rỗng, không có phần tử để xóa")`; chương trình báo `Lỗi: Lịch sử xem đang trống`.
 
-### 3. Mã nguồn hiện tại (Legacy Code)
-
-Tệp `history.py` trong thư mục khởi đầu (`to_text` và `to_text_backward` đã đúng, không cần sửa):
-
-```python
-class Node:
-    def __init__(self, value):
-        self.value = value
-        self.prev = None
-        self.next = None
-
-
-class History:
-    def __init__(self):
-        self.head = None    # bài nghe cũ nhất
-        self.tail = None    # bài nghe mới nhất
-        self.size = 0       # số bài trong lịch sử
-
-    def add_last(self, code):
-        # Ghi bài vừa nghe vào cuối lịch sử
-        node = Node(code)
-        if self.tail is None:
-            self.head = node
-            self.tail = node
-        else:
-            self.tail.next = node
-            self.tail = node
-        self.size += 1
-
-    def remove_first(self):
-        # Bỏ bài nghe cũ nhất, trả về mã bài
-        code = self.head.value
-        self.head = self.head.next
-        self.size -= 1
-        return code
-
-    def to_text(self):
-        # Cho sẵn, đã đúng: từ cũ đến mới
-        parts = []
-        current = self.head
-        while current is not None:
-            parts.append(current.value)
-            current = current.next
-        return " -> ".join(parts + ["None"])
-
-    def to_text_backward(self):
-        # Cho sẵn, đã đúng: từ mới về cũ, đi theo prev
-        parts = []
-        current = self.tail
-        while current is not None:
-            parts.append(current.value)
-            current = current.prev
-        return " -> ".join(parts + ["None"])
-
-
-history = History()
-for code in ["ZM001", "ZM002", "ZM003", "ZM004"]:
-    history.add_last(code)
-print("Từ cũ đến mới:", history.to_text())
-print("Từ mới về cũ:", history.to_text_backward())
-# Lịch sử chỉ giữ 3 bài gần nhất: bỏ bài cũ nhất
-print("Bỏ bài cũ nhất:", history.remove_first())
-print("Từ mới về cũ:", history.to_text_backward())
-print("Bài đứng trước bài cũ nhất:", history.head.prev)
-
-# Lịch sử chỉ có một bài rồi bị xóa hết
-single = History()
-single.add_last("ZM010")
-single.remove_first()
-print("Bài mới nhất sau khi xóa hết:", single.tail)
-```
-
-Kết quả hiển thị trên Console:
-
-```plaintext
-Từ cũ đến mới: ZM001 -> ZM002 -> ZM003 -> ZM004 -> None
-Từ mới về cũ: ZM004 -> None
-Bỏ bài cũ nhất: ZM001
-Từ mới về cũ: ZM004 -> None
-Bài đứng trước bài cũ nhất: None
-Bài mới nhất sau khi xóa hết: <__main__.Node object at 0x...>
-```
-
-Chương trình không báo lỗi nào, nhưng ba dòng sai so với kết quả đúng:
-
-- Hai lần in "Từ mới về cũ" chỉ có `ZM004`.
-- Lịch sử đã xóa hết mà `tail` vẫn trỏ tới một node.
+**Bẫy 5 — Nhập sai.** Tên trống hoặc dài hơn 40 ký tự; menu phụ và menu chính sai: đúng thông báo của đề.
 
 ### 4. Yêu cầu
 
-Với vai trò kỹ sư phần mềm của nhóm, hãy thực hiện:
+**(1) Phân tích và thiết kế (viết vào `PHAN_TICH.md`)**
 
-**(1) Phân tích lỗi** (trả lời vào `PHAN_TICH.md`)
+- Input/Output của từng chức năng, trong trường hợp thường và trong từng bẫy; luồng chương trình (mã giả hoặc các bước).
+- Vẽ sơ đồ `prev`, `next`, `head`, `tail` trước và sau `remove_first`, `remove_last` khi có 3 node và khi có 1 node.
+- So sánh danh sách đơn và danh sách đôi cho bốn thao tác ở hai đầu và cho việc in mới nhất trước: Big-O, bộ nhớ thêm mỗi node.
 
-- Sau bốn lệnh `add_last` của mã hiện tại, `prev` của node `ZM004` đang là gì? `prev` của node `ZM002` là gì?
-- Vì sao duyệt từ cũ đến mới vẫn đủ bốn bài, còn duyệt từ mới về cũ chỉ được một bài?
-- Trong `add_last`, cần thêm dòng lệnh nào, ở nhánh nào? Dòng đó phải đứng trước hay sau dòng `self.tail = node`? Vì sao?
-- Sửa xong `add_last`, chạy lại chương trình: dòng "Bài đứng trước bài cũ nhất" in ra gì? Vì sao nó không còn là `None`?
-- Trong `remove_first`, cần thêm lệnh gì để `head` mới không còn liên kết về node đã bỏ?
-- Với lịch sử chỉ có một bài, sau `remove_first` của mã hiện tại thì `head` và `tail` là gì? Cần sửa thế nào?
-- Vì sao gọi `remove_first` trên lịch sử trống sẽ báo `AttributeError`? Cần kiểm tra gì và báo lỗi nào?
-- Vì sao chương trình không hề báo lỗi mà kết quả vẫn sai? Loại lỗi này nên được phát hiện bằng cách nào?
+**(2) Triển khai code**
 
-**(2) Sửa lỗi**
-
-- Sửa hai phương thức `add_last` và `remove_first` trong `history.py`. Không đổi tên lớp, tên phương thức; không dùng list Python để lưu lịch sử.
-- Chạy `python history.py` phải cho đúng kết quả:
-
-```plaintext
-Từ cũ đến mới: ZM001 -> ZM002 -> ZM003 -> ZM004 -> None
-Từ mới về cũ: ZM004 -> ZM003 -> ZM002 -> ZM001 -> None
-Bỏ bài cũ nhất: ZM001
-Từ mới về cũ: ZM004 -> ZM003 -> ZM002 -> None
-Bài đứng trước bài cũ nhất: None
-Bài mới nhất sau khi xóa hết: None
-```
-
-- Chạy `pytest -q` phải xanh cả 4 test.
+- Viết các hàm trong `lich_su_xem.py` (giữ tên, tham số; hàm "Có sẵn" giữ nguyên) và chương trình menu trong `main.py`. Hàm nghiệp vụ không gọi `input()`, `print()`.
+- Thông báo đúng từng chữ như đề; không dừng vì lỗi ở bất kỳ thao tác nào; tên biến snake_case, có chú thích.
+- `python kiem_tra.py` đạt cả 5 mục (mục cuối tự chạy `main.py`, gõ một loạt lựa chọn có cả dữ liệu sai, và kiểm tra các thông báo của đề).
 
 ### 5. Quy định nộp bài
 
-1. Tạo một kho GitHub riêng cho bài này, đặt tên theo mẫu `[Tên Lớp]_IT301_Session07_Ex04`.
-2. Tải thư mục khởi đầu tại https://github.com/cuongtm191221/it301-bai-tap-ve-nha/tree/main/session-07-danh-sach-lien-ket/bai-04 rồi chép các tệp vào kho: `history.py`, `test_history.py`, `PHAN_TICH.md`.
-3. Điền phần phân tích vào `PHAN_TICH.md`, sửa mã trong tệp mã nguồn.
-4. Mức AI của bài: AI-0 (tự làm, không dùng AI).
-5. Đưa bài làm lên kho và nộp đường dẫn kho lên hệ thống.
+1. Tạo kho GitHub riêng, đặt tên `[Tên Lớp]_IT301_Session08_TH04`. Tải thư mục khởi đầu tại https://github.com/cuongtm191221/it301-bai-tap-ve-nha/tree/main/session-08-thuc-hanh-cli/bai-04 rồi chép các tệp vào kho: `lich_su_xem.py`, `main.py`, `kiem_tra.py`, `PHAN_TICH.md`.
+2. Mức AI: AI-0 (tự làm, không dùng AI).
+3. Đưa bài làm lên kho và nộp đường dẫn kho lên hệ thống.

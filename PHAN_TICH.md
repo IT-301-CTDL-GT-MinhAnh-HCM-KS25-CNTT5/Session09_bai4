@@ -1,33 +1,170 @@
-# Phân tích lỗi: lịch sử nghe nhạc
 
-## 1. Sau bốn lệnh add_last, prev của ZM004 và của ZM002 là gì?
+# Phân tích và thiết kế: lịch sử xem Galaxy Play
 
-Trong mã cũ, `add_last` chỉ nối `self.tail.next = node` mà không gán `node.prev`. Vì vậy `prev` của ZM004 là `None` và `prev` của ZM002 cũng là `None`.
+## 1. Input / Output
 
-## 2. Vì sao duyệt xuôi đủ bốn bài, duyệt ngược chỉ được một bài?
+| Chức năng | Dữ liệu nhập (kiểu) | Kết quả khi hợp lệ | Thông báo trong các bẫy |
+|---|---|---|---|
+| Xem lịch sử | Lựa chọn thứ tự (str): 1 hoặc 2 | In danh sách mới nhất trước hoặc cũ nhất trước và số mục | Lỗi: Vui lòng chọn 1 hoặc 2 |
+| Xem một phim | Tên phim (str) | Thêm phim vào cuối, trả về tên phim và tên mục bị xóa (nếu có) | Lỗi: Tên phim phải có từ 1 đến 40 ký tự |
+| Xóa mục vừa xem | WatchHistory | Xóa node cuối, trả về tên phim | Lỗi: Lịch sử xem đang trống |
+| Nhập mục cũ | Tên phim (str) | Thêm phim vào đầu, trả về tên phim | Lỗi: Tên phim phải có từ 1 đến 40 ký tự; Lịch sử đã đủ 6 mục, không nhập thêm mục cũ |
+| Thoát | Lựa chọn 5 (str) | Kết thúc chương trình | Không có |
 
-Duyệt xuôi bắt đầu từ `head` và đi theo `next`. Các liên kết `next` vẫn được nối đúng nên đi qua đủ ZM001, ZM002, ZM003, ZM004. Duyệt ngược bắt đầu từ `tail` (ZM004), nhưng `ZM004.prev` là `None`, nên vòng lặp dừng ngay và chỉ in được ZM004.
+### Các trường hợp kiểm tra
 
-## 3. Dòng lệnh cần thêm trong add_last: ở nhánh nào, trước hay sau self.tail = node, vì sao?
+- Tên phim rỗng hoặc chỉ chứa khoảng trắng: báo lỗi tên phim.
+- Tên phim dài hơn 40 ký tự: báo lỗi tên phim.
+- Tên phim hợp lệ: xóa khoảng trắng ở hai đầu trước khi lưu.
+- Lịch sử có 6 mục, xem phim mới: thêm phim mới và xóa mục cũ nhất.
+- Lịch sử có 6 mục, nhập mục cũ: từ chối nhập.
+- Lịch sử rỗng, xóa mục vừa xem: báo lỗi lịch sử trống.
+- Lựa chọn menu chính hoặc menu phụ không hợp lệ: thông báo lỗi và tiếp tục vòng lặp.
+- Xóa node duy nhất: head và tail cùng trở về None, size trở về 0.
 
-Thêm `node.prev = self.tail` trong nhánh `else`, sau `self.tail.next = node` và trước `self.tail = node`. Cần lấy `self.tail` cũ làm node đứng trước node mới; nếu cập nhật `tail` trước thì sẽ mất tham chiếu đến node cuối cũ.
+## 2. Luồng chương trình
 
-## 4. Sau khi sửa add_last, dòng "Bài đứng trước bài cũ nhất" in ra gì? Vì sao?
+### 2.1. Khởi tạo
 
-Nếu mới chỉ sửa `add_last` mà chưa sửa `remove_first`, dòng này in ra node ZM001 (dạng thông tin đối tượng Node), không còn là `None`. Vì `remove_first` cũ chuyển `head` sang ZM002 nhưng chưa xóa liên kết `prev` của ZM002, nên `head.prev` vẫn trỏ về ZM001 đã bị bỏ. Sau khi sửa đầy đủ `remove_first`, dòng này in `None`.
+1. Tạo đối tượng WatchHistory.
+2. Thêm 4 phim mẫu bằng add_last.
+3. Khởi động vòng lặp menu chính.
 
-## 5. Lệnh cần thêm trong remove_first để head mới không còn liên kết về node đã bỏ
+### 2.2. Xem lịch sử
 
-Sau khi chuyển `head = self.head.next`, nếu `head` mới khác `None` thì gán `self.head.prev = None`. Việc này cắt liên kết ngược từ head mới về node vừa bỏ.
+1. Người dùng chọn chức năng 1.
+2. Hiển thị menu phụ.
+3. Nếu chọn 1: duyệt từ tail theo prev.
+4. Nếu chọn 2: duyệt từ head theo next.
+5. In số lượng mục bằng size.
 
-## 6. Lịch sử một bài: sau remove_first thì head, tail là gì? Sửa thế nào?
+### 2.3. Xem một phim
 
-Với mã cũ, khi xóa node duy nhất, `head` thành `None` nhưng `tail` vẫn trỏ đến node cũ. Cần kiểm tra sau khi cập nhật head: nếu `head is None` thì gán `tail = None`; nếu không rỗng thì đặt `head.prev = None`.
+1. Nhập tên phim.
+2. Kiểm tra tên bằng check_title.
+3. Thêm phim vào cuối bằng add_last.
+4. Nếu size lớn hơn 6, gọi remove_first để xóa mục cũ nhất.
+5. In thông báo kết quả.
 
-## 7. remove_first trên lịch sử trống: vì sao AttributeError? Kiểm tra gì, báo lỗi nào?
+### 2.4. Xóa mục vừa xem
 
-Khi danh sách trống, `self.head` là `None`; truy cập `self.head.value` tương đương truy cập thuộc tính `value` của `None`, gây `AttributeError`. Cần kiểm tra `if self.head is None` trước khi đọc value và báo `IndexError("lịch sử nghe đang trống")` theo yêu cầu.
+1. Kiểm tra lịch sử có rỗng không.
+2. Nếu rỗng, báo lỗi.
+3. Nếu có dữ liệu, gọi remove_last.
+4. In tên phim vừa xóa.
 
-## 8. Vì sao không báo lỗi mà kết quả vẫn sai? Phát hiện loại lỗi này bằng cách nào?
+### 2.5. Nhập mục cũ
 
-Chương trình không báo lỗi vì các thao tác trên tham chiếu vẫn hợp lệ về cú pháp và kiểu dữ liệu, nhưng liên kết con trỏ không đúng với logic hai chiều. Đây là lỗi logic. Cần kiểm thử kết quả thực tế bằng các trường hợp duyệt cả hai chiều, xóa đầu, xóa node duy nhất và xóa khi danh sách rỗng; có thể dùng các câu lệnh `assert` hoặc chạy bộ kiểm thử `pytest`.
+1. Nhập tên phim.
+2. Kiểm tra tên phim.
+3. Nếu lịch sử đã đủ 6 mục, báo lỗi.
+4. Nếu chưa đủ, gọi add_first.
+5. In thông báo kết quả.
+
+### 2.6. Thoát
+
+1. Người dùng chọn 5.
+2. In thông báo thoát.
+3. Dừng vòng lặp bằng break.
+
+## 3. Sơ đồ prev, next
+
+Quy ước:
+- head: node cũ nhất.
+- tail: node mới nhất.
+- prev: liên kết đến node phía trước.
+- next: liên kết đến node phía sau.
+- None: không có node tiếp theo hoặc trước đó.
+
+### 3.1. remove_first khi có 3 node
+
+Trước khi xóa:
+
+None <- [A] <-> [B] <-> [C] -> None
+         head              tail
+
+Thực hiện:
+- Lưu giá trị A.
+- Chuyển head sang B.
+- Đặt B.prev = None.
+- Giảm size đi 1.
+
+Sau khi xóa:
+
+None <- [B] <-> [C] -> None
+         head     tail
+
+### 3.2. remove_last khi có 3 node
+
+Trước khi xóa:
+
+None <- [A] <-> [B] <-> [C] -> None
+         head              tail
+
+Thực hiện:
+- Lưu giá trị C.
+- Chuyển tail sang B.
+- Đặt B.next = None.
+- Giảm size đi 1.
+
+Sau khi xóa:
+
+None <- [A] <-> [B] -> None
+         head     tail
+
+### 3.3. remove_first khi có 1 node
+
+Trước khi xóa:
+
+None <- [A] -> None
+         head
+         tail
+
+Thực hiện:
+- Lưu giá trị A.
+- Chuyển head sang head.next.
+- Vì head mới bằng None nên đặt tail = None.
+- Giảm size đi 1.
+
+Sau khi xóa:
+
+head = None
+tail = None
+size = 0
+
+### 3.4. remove_last khi có 1 node
+
+Trước khi xóa:
+
+None <- [A] -> None
+         head
+         tail
+
+Thực hiện:
+- Lưu giá trị A.
+- Chuyển tail sang tail.prev.
+- Vì tail mới bằng None nên đặt head = None.
+- Giảm size đi 1.
+
+Sau khi xóa:
+
+head = None
+tail = None
+size = 0
+
+## 4. Danh sách đơn và danh sách đôi
+
+| Thao tác | Danh sách đơn có head, tail | Danh sách đôi có head, tail | Ghi chú |
+|---|---|---|---|
+| add_first | O(1) | O(1) | Thêm node vào đầu |
+| add_last | O(1) | O(1) | Có tail nên thêm cuối không cần duyệt |
+| remove_first | O(1) | O(1) | Xóa node đầu |
+| remove_last | O(n) | O(1) | Danh sách đơn phải tìm node đứng trước tail |
+| In mới nhất trước | O(n) | O(n) | Danh sách đơn phải đảo hoặc tạo cách duyệt khác; danh sách đôi duyệt trực tiếp từ tail theo prev |
+
+### Bộ nhớ thêm mỗi node
+
+- Danh sách liên kết đơn: mỗi node lưu value và một con trỏ next.
+- Danh sách liên kết đôi: mỗi node lưu value và hai con trỏ prev, next.
+- Danh sách đôi tốn thêm bộ nhớ cho một con trỏ prev trên mỗi node.
+- Đổi lại, danh sách đôi hỗ trợ duyệt hai chiều và xóa node cuối trong O(1) khi có tail.
